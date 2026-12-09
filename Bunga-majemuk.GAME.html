@@ -1,0 +1,1647 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Vault Compound Quest — Game Bunga Majemuk Pixel Art</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Font Retro & UI Modern */
+    .font-pixel {
+      font-family: 'Press Start 2P', monospace;
+      line-height: 1.5;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #090d16;
+      color: #f8fafc;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Pixelated Canvas Rendering */
+    #gameCanvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    /* Retro Pixel Border & Shadow */
+    .pixel-box {
+      border: 3px solid #e2e8f0;
+      box-shadow: 0 6px 0 #0f172a, inset 0 0 0 3px #1e293b;
+      border-radius: 6px;
+    }
+
+    .pixel-btn {
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+      box-shadow: 0 4px 0 rgba(15, 23, 42, 0.9);
+    }
+    .pixel-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.9);
+    }
+
+    /* Custom Scrollbar untuk Modal */
+    .custom-scroll::-webkit-scrollbar {
+      width: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #0f172a;
+      border-radius: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Animasi denyut prompt */
+    @keyframes floatPrompt {
+      0%, 100% { transform: translate(-50%, 0px); }
+      50% { transform: translate(-50%, -5px); }
+    }
+    .float-prompt {
+      animation: floatPrompt 1.3s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="w-screen h-screen flex flex-col bg-slate-950 text-slate-100">
+
+  <!-- TOP HUD / STATUS BAR -->
+  <header id="topHud" class="relative z-20 flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-900/95 border-b-2 border-slate-700">
+    <!-- Judul & Zona Saat Ini -->
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-8 rounded bg-amber-400 text-slate-950 flex items-center justify-center font-pixel text-xs shadow border-2 border-amber-200 shrink-0">
+        Mₙ
+      </div>
+      <div class="min-w-0">
+        <div class="font-pixel text-[10px] sm:text-xs text-amber-300 truncate">VAULT COMPOUND QUEST</div>
+        <div id="hudZoneLabel" class="text-[11px] sm:text-xs text-slate-300 truncate">Alun-Alun Bunga Majemuk</div>
+      </div>
+    </div>
+
+    <!-- Indikator Progres 4 Pos & Skor -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <div class="hidden md:flex items-center gap-1.5 bg-slate-800/90 px-2.5 py-1 rounded-md border border-slate-700" title="Status 4 Pos Utama">
+        <span id="badge-tujuan" class="px-1.5 py-0.5 text-[11px] font-semibold rounded bg-slate-700 text-slate-300">1.Tujuan</span>
+        <span id="badge-materi" class="px-1.5 py-0.5 text-[11px] font-semibold rounded bg-slate-700 text-slate-300">2.Materi</span>
+        <span id="badge-latihan" class="px-1.5 py-0.5 text-[11px] font-semibold rounded bg-slate-700 text-slate-300">3.Latihan</span>
+        <span id="badge-refleksi" class="px-1.5 py-0.5 text-[11px] font-semibold rounded bg-slate-700 text-slate-300">4.Refleksi</span>
+      </div>
+
+      <div class="flex items-center gap-1.5 bg-slate-800 px-2.5 py-1 rounded-md border border-amber-500/40">
+        <span class="text-amber-400 text-xs font-bold">★</span>
+        <span id="hudScore" class="font-pixel text-[10px] sm:text-xs text-amber-300">0</span>
+      </div>
+
+      <button id="btnMapGuide" type="button" class="pixel-btn px-2.5 py-1.5 text-xs font-semibold rounded-md bg-indigo-600 hover:bg-indigo-500 text-white border border-indigo-400 cursor-pointer">
+        Pos
+      </button>
+
+      <button id="btnSoundToggle" type="button" class="pixel-btn px-2.5 py-1.5 text-xs font-semibold rounded-md bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400 cursor-pointer" title="Aktifkan/Matikan Efek Suara">
+        SFX: ON
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN GAME STAGE -->
+  <main class="relative flex-1 w-full min-h-0 overflow-hidden bg-slate-950">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Floating Interaction Prompt di atas pos terdekat -->
+    <div id="interactPrompt" class="hidden fixed z-20 pointer-events-none float-prompt">
+      <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/95 border-2 border-amber-400 shadow-lg text-xs sm:text-sm font-semibold text-amber-200 whitespace-nowrap">
+        <span class="inline-block px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-pixel text-[10px]">E</span>
+        <span id="interactPromptText">Buka Pos</span>
+      </div>
+    </div>
+
+    <!-- Toast / Notifikasi Singkat -->
+    <div id="toastBanner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-30 pointer-events-none max-w-[90vw]">
+      <div id="toastContent" class="px-4 py-2 rounded-lg bg-slate-900/95 border-2 border-cyan-400 text-cyan-200 text-xs sm:text-sm font-medium shadow-xl text-center"></div>
+    </div>
+
+    <!-- ON-SCREEN TOUCH CONTROLS (Joystick + Action Button) -->
+    <div id="touchControls" class="fixed inset-x-0 bottom-0 z-20 pointer-events-none flex items-end justify-between p-4 sm:p-6">
+      <!-- Virtual Joystick Kiri -->
+      <div id="joystickZone" class="pointer-events-auto relative w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-slate-900/80 border-2 border-slate-500/75 shadow-2xl touch-none">
+        <div class="w-16 h-16 rounded-full border border-dashed border-slate-500/70 pointer-events-none" style="position: absolute; left: 50%; top: 50%; margin-left: -32px; margin-top: -32px;"></div>
+        <div id="joystickKnob" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-amber-400 border-2 border-amber-200 shadow-lg flex items-center justify-center text-slate-950 font-pixel text-[10px] pointer-events-none select-none will-change-transform" style="position: absolute; left: 50%; top: 50%; margin-left: -24px; margin-top: -24px; transform: translate3d(0px, 0px, 0px);">
+          ✥
+        </div>
+      </div>
+
+      <!-- Tombol Interaksi Kanan -->
+      <div class="pointer-events-auto flex flex-col items-end gap-2">
+        <button id="btnTouchInteract" type="button" class="pixel-btn w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 border-4 border-amber-200 flex flex-col items-center justify-center shadow-2xl cursor-pointer">
+          <span class="font-pixel text-[10px] sm:text-xs">AKSI</span>
+          <span class="text-[10px] font-bold mt-0.5">[E]</span>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- START / WELCOME OVERLAY -->
+  <div id="welcomeModal" class="fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-6 bg-slate-950/90">
+    <div class="w-full max-w-2xl max-h-[92vh] overflow-y-auto custom-scroll pixel-box bg-slate-900 p-4 sm:p-6">
+      <div class="text-center mb-4">
+        <div class="inline-block px-3 py-1 rounded bg-amber-400/20 border border-amber-400/50 text-amber-300 font-pixel text-[10px] mb-2">
+          MATEMATIKA WAJIB • BUNGA MAJEMUK
+        </div>
+        <h1 class="font-pixel text-base sm:text-xl text-amber-300 tracking-wide">
+          VAULT COMPOUND QUEST
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-300 mt-2">
+          Jelajahi dunia pixel art, kunjungi <strong class="text-white">4 Pos Utama</strong> secara berurutan, pahami pertumbuhan modal majemuk <span class="font-mono text-amber-300">Mₙ = M₀(1 + i)ⁿ</span>, kerjakan latihan soal (A–E), dan tulis refleksimu!
+        </p>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
+        <div class="p-2.5 rounded-lg bg-slate-800/90 border border-sky-500/40 text-center">
+          <div class="font-pixel text-[10px] text-sky-300 mb-1">POS 1</div>
+          <div class="text-xs font-semibold text-white">Tujuan Pembelajaran</div>
+        </div>
+        <div class="p-2.5 rounded-lg bg-slate-800/90 border border-amber-500/40 text-center">
+          <div class="font-pixel text-[10px] text-amber-300 mb-1">POS 2</div>
+          <div class="text-xs font-semibold text-white">Materi & Kalkulator</div>
+        </div>
+        <div class="p-2.5 rounded-lg bg-slate-800/90 border border-emerald-500/40 text-center">
+          <div class="font-pixel text-[10px] text-emerald-300 mb-1">POS 3</div>
+          <div class="text-xs font-semibold text-white">Latihan Soal (A–E)</div>
+        </div>
+        <div class="p-2.5 rounded-lg bg-slate-800/90 border border-purple-500/40 text-center">
+          <div class="font-pixel text-[10px] text-purple-300 mb-1">POS 4</div>
+          <div class="text-xs font-semibold text-white">Refleksi Belajar</div>
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-lg bg-slate-950/80 border border-slate-700 text-xs sm:text-sm text-slate-300 space-y-1.5 mb-5">
+        <div class="font-semibold text-amber-300">Aturan & Cara Bermain:</div>
+        <div>• <strong class="text-white">Komputer:</strong> Gerak pakai <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-xs">W A S D</kbd> atau <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-xs">Arrow Keys</kbd>, tekan <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-xs">E</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-xs">Space</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-xs">Enter</kbd> atau <strong class="text-amber-300">klik langsung posnya</strong>.</div>
+        <div>• <strong class="text-white">HP / Tablet:</strong> Geser <strong class="text-amber-300">Joystick</strong> di kiri bawah dan tekan tombol <strong class="text-amber-300">AKSI</strong> atau <strong class="text-amber-300">ketuk langsung posnya</strong>.</div>
+        <div>• <strong class="text-emerald-300">Urutan Wajib (1 → 2 → 3 → 4):</strong> Pos berikutnya terkunci hingga pos sebelumnya selesai. Di <strong class="text-white">Pos 3</strong>, jika salah menjawab <strong class="text-rose-300">3 kali</strong>, soal di Pos 3 akan diulang dari awal.</div>
+      </div>
+
+      <button id="btnStartGame" type="button" class="pixel-btn w-full py-3.5 px-4 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-pixel text-xs sm:text-sm border-2 border-amber-200 cursor-pointer">
+        MULAI PETUALANGAN ▶
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL UTAMA INTERAKTIF (UNTUK 4 POS & PANDUAN POS) -->
+  <div id="stationModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-2.5 sm:p-5 bg-slate-950/85">
+    <div class="w-full max-w-3xl max-h-[90vh] flex flex-col pixel-box bg-slate-900 overflow-hidden">
+      <div class="flex items-center justify-between gap-3 px-4 py-3 bg-slate-800/90 border-b-2 border-slate-700">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="modalBadge" class="px-2 py-1 rounded font-pixel text-[10px] bg-amber-400 text-slate-950 shrink-0">POS</span>
+          <h2 id="modalTitle" class="font-pixel text-xs sm:text-sm text-white truncate">Judul Pos</h2>
+        </div>
+        <button id="btnCloseModal" type="button" class="pixel-btn px-3 py-1.5 rounded-md bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold border border-rose-400 shrink-0 cursor-pointer">
+          Tutup [ESC]
+        </button>
+      </div>
+
+      <div id="modalBody" class="p-4 sm:p-6 overflow-y-auto custom-scroll space-y-4 text-sm text-slate-200"></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * VAULT COMPOUND QUEST — GAME EDUKASI BUNGA MAJEMUK (MATEMATIKA WAJIB)
+     * Single-file HTML + Tailwind + Canvas Pixel Art + Web Audio API SFX
+     * =========================================================================
+     */
+
+    // -------------------------------------------------------------------------
+    // 1. RETRO SOUND ENGINE (Web Audio API — Tanpa file eksternal)
+    // -------------------------------------------------------------------------
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function ensureContext() {
+        if (!enabled) return null;
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function playTone(freq, duration = 0.09, type = 'square', gainVal = 0.06, delay = 0) {
+        try {
+          const audioCtx = ensureContext();
+          if (!audioCtx) return;
+
+          const now = audioCtx.currentTime + delay;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(gainVal, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.start(now);
+          osc.stop(now + duration + 0.01);
+        } catch (_) {}
+      }
+
+      return {
+        ensureContext,
+        toggle() {
+          enabled = !enabled;
+          if (enabled) {
+            ensureContext();
+            playTone(660, 0.08, 'square', 0.05);
+          }
+          return enabled;
+        },
+        step() {
+          playTone(190 + Math.random() * 40, 0.035, 'triangle', 0.025);
+        },
+        openModal() {
+          playTone(523.25, 0.07, 'square', 0.05, 0);
+          playTone(659.25, 0.09, 'square', 0.05, 0.06);
+        },
+        closeModal() {
+          playTone(440, 0.07, 'square', 0.04, 0);
+          playTone(349.23, 0.08, 'square', 0.04, 0.05);
+        },
+        correct() {
+          playTone(587.33, 0.08, 'square', 0.06, 0);
+          playTone(783.99, 0.08, 'square', 0.06, 0.08);
+          playTone(1046.5, 0.16, 'square', 0.06, 0.16);
+        },
+        wrong() {
+          playTone(220, 0.12, 'sawtooth', 0.05, 0);
+          playTone(174.61, 0.18, 'sawtooth', 0.05, 0.1);
+        },
+        complete() {
+          playTone(523.25, 0.08, 'square', 0.06, 0);
+          playTone(659.25, 0.08, 'square', 0.06, 0.09);
+          playTone(783.99, 0.08, 'square', 0.06, 0.18);
+          playTone(1046.5, 0.22, 'square', 0.07, 0.27);
+        }
+      };
+    })();
+
+    // -------------------------------------------------------------------------
+    // 2. DATA KONTEN PEMBELAJARAN BUNGA MAJEMUK (4 UNSUR WAJIB)
+    // -------------------------------------------------------------------------
+    const LEARNING_DATA = {
+      tujuan: [
+        {
+          kode: 'TP-1',
+          judul: 'Memahami Konsep Bunga Majemuk',
+          deskripsi: 'Menjelaskan perbedaan mendasar antara bunga tunggal dan bunga majemuk (bunga berbunga) pada tabungan, pinjaman, atau investasi.'
+        },
+        {
+          kode: 'TP-2',
+          judul: 'Menggunakan Rumus Mₙ = M₀(1 + i)ⁿ',
+          deskripsi: 'Mengidentifikasi makna setiap simbol (Mₙ, M₀, i, n) serta menyusun model matematika dari masalah kontekstual pertumbuhan majemuk.'
+        },
+        {
+          kode: 'TP-3',
+          judul: 'Menyelesaikan Masalah & Refleksi Diri',
+          deskripsi: 'Menghitung nilai akhir modal atau besar bunga majemuk secara tepat dan merefleksikan manfaatnya dalam pengambilan keputusan keuangan.'
+        }
+      ],
+      soal: [
+        {
+          id: 1,
+          tingkat: 'Dasar',
+          pertanyaan: 'Rina menabung modal awal M₀ = Rp2.000.000 dengan bunga majemuk 10% per tahun (i = 0,10). Berapakah modal akhir Rina setelah 2 tahun (n = 2)?',
+          pilihan: [
+            { teks: 'Rp2.200.000', benar: false },
+            { teks: 'Rp2.400.000', benar: false },
+            { teks: 'Rp2.420.000', benar: true },
+            { teks: 'Rp2.620.000', benar: false },
+            { teks: 'Rp2.840.000', benar: false }
+          ],
+          pembahasan: 'Gunakan rumus Mₙ = M₀(1 + i)ⁿ → M₂ = 2.000.000 × (1 + 0,10)² = 2.000.000 × 1,21 = Rp2.420.000. Pada tahun ke-1 menjadi Rp2.200.000, lalu tahun ke-2 bunga 10% dihitung dari Rp2.200.000 (+Rp220.000) sehingga menjadi Rp2.420.000.'
+        },
+        {
+          id: 2,
+          tingkat: 'Menengah',
+          pertanyaan: 'Sebuah deposito sebesar Rp5.000.000 memperoleh bunga majemuk 2% per triwulan. Berapa nilai n jika deposito tersebut disimpan selama 1,5 tahun?',
+          pilihan: [
+            { teks: 'n = 3', benar: false },
+            { teks: 'n = 6', benar: true },
+            { teks: 'n = 9', benar: false },
+            { teks: 'n = 12', benar: false },
+            { teks: 'n = 18', benar: false }
+          ],
+          pembahasan: '1 tahun = 4 triwulan (1 triwulan = 3 bulan). Maka 1,5 tahun = 1,5 × 4 = 6 periode triwulan, sehingga n = 6.'
+        },
+        {
+          id: 3,
+          tingkat: 'Menengah',
+          pertanyaan: 'Jika modal awal M₀ = Rp10.000.000, tingkat bunga i = 5% per semester, dan lama menabung 1 tahun (n = 2 semester), berapakah besar BUNGA MAJEMUK yang diperoleh?',
+          pilihan: [
+            { teks: 'Rp500.000', benar: false },
+            { teks: 'Rp1.000.000', benar: false },
+            { teks: 'Rp1.025.000', benar: true },
+            { teks: 'Rp1.102.500', benar: false },
+            { teks: 'Rp11.025.000', benar: false }
+          ],
+          pembahasan: 'M₂ = 10.000.000 × (1 + 0,05)² = 10.000.000 × 1,1025 = Rp11.025.000. Besar bunganya saja adalah M₂ − M₀ = Rp11.025.000 − Rp10.000.000 = Rp1.025.000.'
+        },
+        {
+          id: 4,
+          tingkat: 'Tantangan',
+          pertanyaan: 'Modal M₀ = Rp4.000.000 disimpan dengan bunga majemuk 20% per tahun. Berapakah perbandingan pertumbuhan bunga tahun ke-2 terhadap bunga tahun ke-1?',
+          pilihan: [
+            { teks: 'Sama besar (1 : 1)', benar: false },
+            { teks: '0,8 kali lipat (4 : 5)', benar: false },
+            { teks: '1,2 kali lipat (6 : 5)', benar: true },
+            { teks: '1,44 kali lipat (36 : 25)', benar: false },
+            { teks: '2 kali lipat (2 : 1)', benar: false }
+          ],
+          pembahasan: 'Bunga tahun ke-1 = 20% × Rp4.000.000 = Rp800.000. Modal awal tahun ke-2 = Rp4.800.000, sehingga bunga tahun ke-2 = 20% × Rp4.800.000 = Rp960.000. Rasionya 960.000 / 800.000 = 1,2 = (1 + i).'
+        }
+      ],
+      refleksiPertanyaan: [
+        {
+          id: 'r1',
+          label: '1. Bagian paling menarik dari materi Bunga Majemuk:',
+          opsi: [
+            'Melihat efek "bunga berbunga" saat n semakin besar',
+            'Menghitung modal akhir menggunakan rumus Mₙ = M₀(1 + i)ⁿ',
+            'Menyamakan satuan waktu periode bunga (tahun, semester, triwulan, bulan)',
+            'Membandingkan bunga majemuk dengan bunga tunggal'
+          ]
+        },
+        {
+          id: 'r2',
+          label: '2. Tantangan yang sempat kamu rasakan saat belajar:',
+          opsi: [
+            'Mengonversi lama waktu menjadi jumlah periode n',
+            'Mengubah persen bunga menjadi desimal i (misal 8% = 0,08)',
+            'Membedakan nilai akhir Mₙ dengan besar bunga saja (Mₙ − M₀)',
+            'Tidak ada kendala berarti, sudah cukup jelas!'
+          ]
+        },
+        {
+          id: 'r3',
+          label: '3. Rencana penerapan konsep ini dalam kehidupan sehari-hari:',
+          opsi: [
+            'Mempertimbangkan suku bunga & periode saat menabung/berinvestasi',
+            'Berhati-hati terhadap bunga majemuk pada pinjaman/cicilan berbunga',
+            'Membiasakan mengecek syarat & ketentuan produk keuangan sejak muda',
+            'Membantu teman atau keluarga menghitung simulasi tabungan'
+          ]
+        }
+      ]
+    };
+
+    // -------------------------------------------------------------------------
+    // 3. STATE GAME, PETA PIXEL ART & 4 POS INTERAKTIF
+    // -------------------------------------------------------------------------
+    const TILE_SIZE = 32;
+    const MAP_COLS = 28;
+    const MAP_ROWS = 20;
+
+    // 0: Rumput, 1: Jalan batu, 2: Pohon/Tembok, 3: Air/Kolam dekoratif, 4: Karpet/Lantai Pos
+    const rawMap = [
+      [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2],
+      [2,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,2],
+      [2,0,4,4,0,0,1,4,4,1,0,0,3,3,3,3,0,0,1,4,4,1,0,0,4,4,0,2],
+      [2,0,4,4,0,0,1,4,4,1,0,0,3,3,3,3,0,0,1,4,4,1,0,0,4,4,0,2],
+      [2,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,2],
+      [2,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,2],
+      [2,0,3,3,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,3,3,0,2],
+      [2,0,3,3,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,3,3,0,2],
+      [2,0,0,0,0,0,1,0,0,0,0,0,1,1,1,1,0,0,0,0,0,1,0,0,0,0,0,2],
+      [2,1,1,1,1,1,1,0,0,1,1,1,1,4,4,1,1,1,1,0,0,1,1,1,1,1,1,2],
+      [2,1,1,1,1,1,1,0,0,1,1,1,1,4,4,1,1,1,1,0,0,1,1,1,1,1,1,2],
+      [2,0,0,0,0,0,1,0,0,0,0,0,1,1,1,1,0,0,0,0,0,1,0,0,0,0,0,2],
+      [2,0,3,3,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,3,3,0,2],
+      [2,0,3,3,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,3,3,0,2],
+      [2,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,2],
+      [2,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,2],
+      [2,0,4,4,0,0,1,4,4,1,0,0,3,3,3,3,0,0,1,4,4,1,0,0,4,4,0,2],
+      [2,0,4,4,0,0,1,4,4,1,0,0,3,3,3,3,0,0,1,4,4,1,0,0,4,4,0,2],
+      [2,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,2],
+      [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2]
+    ];
+
+    const STATION_ORDER = ['tujuan', 'materi', 'latihan', 'refleksi'];
+
+    const STATIONS = [
+      {
+        id: 'tujuan',
+        orderIndex: 0,
+        badge: 'POS 1',
+        name: 'Pos Tujuan Pembelajaran',
+        color: '#38bdf8',
+        x: 3.5 * TILE_SIZE,
+        y: 3.5 * TILE_SIZE,
+        radius: 54
+      },
+      {
+        id: 'materi',
+        orderIndex: 1,
+        badge: 'POS 2',
+        name: 'Pos Materi & Kalkulator',
+        color: '#fbbf24',
+        x: 24.5 * TILE_SIZE,
+        y: 3.5 * TILE_SIZE,
+        radius: 54
+      },
+      {
+        id: 'latihan',
+        orderIndex: 2,
+        badge: 'POS 3',
+        name: 'Pos Latihan Soal',
+        color: '#34d399',
+        x: 3.5 * TILE_SIZE,
+        y: 15.5 * TILE_SIZE,
+        radius: 54
+      },
+      {
+        id: 'refleksi',
+        orderIndex: 3,
+        badge: 'POS 4',
+        name: 'Pos Refleksi Pembelajaran',
+        color: '#c084fc',
+        x: 24.5 * TILE_SIZE,
+        y: 15.5 * TILE_SIZE,
+        radius: 54
+      }
+    ];
+
+    const gameState = {
+      started: false,
+      modalOpen: false,
+      activeStationId: null,
+      score: 0,
+      visited: {
+        tujuan: false,
+        materi: false,
+        latihan: false,
+        refleksi: false
+      },
+      completed: {
+        tujuan: false,
+        materi: false,
+        latihan: false,
+        refleksi: false
+      },
+      quizAnswers: {},
+      quizWrongCount: 0,
+      reflectionAnswers: {
+        r1: LEARNING_DATA.refleksiPertanyaan[0].opsi[0],
+        r2: LEARNING_DATA.refleksiPertanyaan[1].opsi[0],
+        r3: LEARNING_DATA.refleksiPertanyaan[2].opsi[0],
+        catatan: ''
+      },
+      reflectionSaved: false,
+      player: {
+        x: 13.5 * TILE_SIZE,
+        y: 9.5 * TILE_SIZE,
+        w: 20,
+        h: 22,
+        speed: 180,
+        dir: 'down',
+        walkAnim: 0,
+        stepSoundTimer: 0
+      },
+      keys: {},
+      joystickVec: { x: 0, y: 0 },
+      nearestStation: null,
+      camera: { x: 0, y: 0 },
+      time: 0
+    };
+
+    // -------------------------------------------------------------------------
+    // 4. DOM REFERENCES & UI HELPERS
+    // -------------------------------------------------------------------------
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const welcomeModal = document.getElementById('welcomeModal');
+    const btnStartGame = document.getElementById('btnStartGame');
+    const stationModal = document.getElementById('stationModal');
+    const modalBadge = document.getElementById('modalBadge');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalBody = document.getElementById('modalBody');
+    const btnCloseModal = document.getElementById('btnCloseModal');
+    const btnSoundToggle = document.getElementById('btnSoundToggle');
+    const btnMapGuide = document.getElementById('btnMapGuide');
+    const hudScore = document.getElementById('hudScore');
+    const hudZoneLabel = document.getElementById('hudZoneLabel');
+    const interactPrompt = document.getElementById('interactPrompt');
+    const interactPromptText = document.getElementById('interactPromptText');
+    const toastBanner = document.getElementById('toastBanner');
+    const toastContent = document.getElementById('toastContent');
+    const btnTouchInteract = document.getElementById('btnTouchInteract');
+    const joystickZone = document.getElementById('joystickZone');
+    const joystickKnob = document.getElementById('joystickKnob');
+
+    let toastTimeout = null;
+    function showToast(msg, accent = 'border-cyan-400 text-cyan-200') {
+      toastContent.className = `px-4 py-2 rounded-lg bg-slate-900/95 border-2 ${accent} text-xs sm:text-sm font-medium shadow-xl text-center`;
+      toastContent.textContent = msg;
+      toastBanner.classList.remove('hidden');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toastBanner.classList.add('hidden');
+      }, 2600);
+    }
+
+    function addScore(pts, reason = '') {
+      gameState.score += pts;
+      hudScore.textContent = String(gameState.score);
+      if (reason) {
+        showToast(`+${pts} Poin • ${reason}`, 'border-amber-400 text-amber-200');
+      }
+    }
+
+    function isStationUnlocked(stationId) {
+      const idx = STATION_ORDER.indexOf(stationId);
+      if (idx <= 0) return true;
+      const prevId = STATION_ORDER[idx - 1];
+      return Boolean(gameState.completed[prevId]);
+    }
+
+    function getLockReason(stationId) {
+      const idx = STATION_ORDER.indexOf(stationId);
+      if (idx <= 0) return '';
+      const prevStation = STATIONS.find((s) => s.id === STATION_ORDER[idx - 1]);
+      return `Pos ini terkunci! Selesaikan ${prevStation ? prevStation.badge + ' (' + prevStation.name + ')' : 'pos sebelumnya'} terlebih dahulu.`;
+    }
+
+    function updateHudBadges() {
+      const mapIds = ['tujuan', 'materi', 'latihan', 'refleksi'];
+      mapIds.forEach((id) => {
+        const el = document.getElementById(`badge-${id}`);
+        if (!el) return;
+        const unlocked = isStationUnlocked(id);
+        if (gameState.completed[id]) {
+          el.className = 'px-1.5 py-0.5 text-[11px] font-bold rounded bg-emerald-500/25 text-emerald-300 border border-emerald-400/50';
+        } else if (unlocked) {
+          el.className = 'px-1.5 py-0.5 text-[11px] font-bold rounded bg-amber-500/25 text-amber-200 border border-amber-400/60';
+        } else {
+          el.className = 'px-1.5 py-0.5 text-[11px] font-semibold rounded bg-slate-800 text-slate-500 border border-slate-700';
+        }
+      });
+    }
+
+    function formatRupiah(num) {
+      const rounded = Math.round(num);
+      return 'Rp' + rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. RENDERER KONTEN 4 POS UTAMA & PANDUAN POS
+    // -------------------------------------------------------------------------
+    function openStationModal(stationId) {
+      if (gameState.modalOpen && gameState.activeStationId === stationId) return;
+
+      if (stationId !== 'guide' && !isStationUnlocked(stationId)) {
+        SoundFX.wrong();
+        showToast(getLockReason(stationId), 'border-rose-400 text-rose-200');
+        return;
+      }
+
+      gameState.modalOpen = true;
+      gameState.activeStationId = stationId;
+      gameState.keys = {};
+      gameState.joystickVec = { x: 0, y: 0 };
+      joystickKnob.style.transform = 'translate3d(0px, 0px, 0px)';
+      SoundFX.openModal();
+
+      if (stationId === 'guide') {
+        modalBadge.textContent = 'PANDUAN';
+        modalBadge.className = 'px-2 py-1 rounded font-pixel text-[10px] bg-indigo-400 text-slate-950 shrink-0';
+        modalTitle.textContent = 'Peta & Status 4 Pos Utama';
+        renderGuideContent();
+      } else {
+        const st = STATIONS.find((s) => s.id === stationId);
+        if (!st) return;
+
+        if (!gameState.visited[stationId]) {
+          gameState.visited[stationId] = true;
+          updateHudBadges();
+          addScore(15, `Mengunjungi ${st.name}`);
+        }
+
+        if (stationId === 'tujuan' && !gameState.completed.tujuan) {
+          gameState.completed.tujuan = true;
+          updateHudBadges();
+        }
+        if (stationId === 'materi' && !gameState.completed.materi) {
+          gameState.completed.materi = true;
+          updateHudBadges();
+        }
+
+        modalBadge.textContent = st.badge;
+        modalBadge.className = 'px-2 py-1 rounded font-pixel text-[10px] bg-amber-400 text-slate-950 shrink-0';
+        modalTitle.textContent = st.name;
+
+        if (stationId === 'tujuan') renderTujuanContent();
+        else if (stationId === 'materi') renderMateriContent();
+        else if (stationId === 'latihan') renderLatihanContent();
+        else if (stationId === 'refleksi') renderRefleksiContent();
+      }
+
+      stationModal.classList.remove('hidden');
+    }
+
+    function closeStationModal() {
+      if (!gameState.modalOpen) return;
+      gameState.modalOpen = false;
+      gameState.activeStationId = null;
+      stationModal.classList.add('hidden');
+      SoundFX.closeModal();
+    }
+
+    function renderGuideContent() {
+      const items = STATIONS.map((st) => {
+        const unlocked = isStationUnlocked(st.id);
+        const done = gameState.completed[st.id];
+        const statusText = done
+          ? 'Selesai ✓'
+          : unlocked
+          ? 'Terbuka (Kunjungi atau klik langsung pos ini)'
+          : 'Terkunci 🔒 (Selesaikan pos sebelumnya)';
+
+        return `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-lg bg-slate-800/90 border ${
+            unlocked ? 'border-slate-700' : 'border-slate-800 opacity-75'
+          }">
+            <div>
+              <div class="font-pixel text-[10px] ${unlocked ? 'text-amber-300' : 'text-slate-500'}">${st.badge}</div>
+              <div class="font-semibold text-white">${st.name}</div>
+              <div class="text-xs ${done ? 'text-emerald-300' : unlocked ? 'text-amber-200' : 'text-rose-300'}">${statusText}</div>
+            </div>
+            <span class="px-2.5 py-1.5 rounded-md text-xs font-bold ${
+              done
+                ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/40'
+                : unlocked
+                ? 'bg-amber-950 text-amber-200 border border-amber-400/50'
+                : 'bg-slate-900 text-slate-500 border border-slate-700'
+            }">
+              ${done ? 'Selesai' : unlocked ? 'Aktif' : 'Terkunci'}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      modalBody.innerHTML = `
+        <p class="text-xs sm:text-sm text-slate-300">
+          Setiap pos hanya menampilkan tugasnya sendiri dan harus dikunjungi serta diselesaikan secara berurutan: <strong>Pos 1 → Pos 2 → Pos 3 → Pos 4</strong>.
+        </p>
+        <div class="space-y-2.5">${items}</div>
+      `;
+    }
+
+    // --- POS 1: TUJUAN PEMBELAJARAN ---
+    function renderTujuanContent() {
+      const cards = LEARNING_DATA.tujuan.map((t) => `
+        <div class="p-3.5 rounded-lg bg-slate-800/90 border border-sky-500/40">
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-pixel text-[10px] px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/40">${t.kode}</span>
+            <span class="text-xs text-emerald-300 font-semibold">Capaian Wajib</span>
+          </div>
+          <h3 class="font-bold text-white text-sm sm:text-base mt-1.5">${t.judul}</h3>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">${t.deskripsi}</p>
+        </div>
+      `).join('');
+
+      modalBody.innerHTML = `
+        <div class="p-3 rounded-lg bg-sky-950/50 border border-sky-500/30 text-xs sm:text-sm text-sky-100">
+          Selamat datang di <strong>Pos Tujuan Pembelajaran</strong>! Setelah membaca tujuan ini, tutup jendela lalu menuju langsung ke <strong>Pos 2: Materi & Kalkulator</strong> di peta.
+        </div>
+        <div class="space-y-3">${cards}</div>
+      `;
+    }
+
+    // --- POS 2: MATERI AJAR + KALKULATOR MINI INTERAKTIF ---
+    function renderMateriContent() {
+      modalBody.innerHTML = `
+        <div class="p-3.5 sm:p-4 rounded-lg bg-slate-800/95 border border-amber-400/50 space-y-2.5">
+          <div class="font-pixel text-[10px] sm:text-xs text-amber-300">KONSEP BUNGA MAJEMUK</div>
+          <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+            <strong>Bunga majemuk</strong> adalah bunga yang dihitung atas modal awal ditambah akumulasi bunga dari periode-periode sebelumnya (<em>"bunga berbunga"</em>). Berbeda dengan bunga tunggal yang bunganya selalu tetap dari modal awal, pada bunga majemuk besar bunga meningkat setiap periode karena basis modalnya ikut bertambah.
+          </p>
+          <div class="p-3 rounded-lg bg-slate-950 border-2 border-amber-400/70 text-center">
+            <div class="text-xs text-slate-400 mb-1">Rumus Nilai Akhir Modal / Tabungan</div>
+            <div class="font-pixel text-sm sm:text-lg text-amber-300">Mₙ = M₀ (1 + i)ⁿ</div>
+            <div class="text-xs text-emerald-300 mt-1">Besar Bunga Majemuk saja = Mₙ − M₀</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm">
+          <div class="p-3 rounded-lg bg-slate-800/80 border border-slate-700">
+            <span class="font-mono font-bold text-amber-300">Mₙ</span> = Nilai akhir / modal setelah <em>n</em> periode
+          </div>
+          <div class="p-3 rounded-lg bg-slate-800/80 border border-slate-700">
+            <span class="font-mono font-bold text-amber-300">M₀</span> = Modal awal / tabungan mula-mula
+          </div>
+          <div class="p-3 rounded-lg bg-slate-800/80 border border-slate-700">
+            <span class="font-mono font-bold text-amber-300">i</span> = Tingkat bunga per periode (desimal, misal 5% = 0,05)
+          </div>
+          <div class="p-3 rounded-lg bg-slate-800/80 border border-slate-700">
+            <span class="font-mono font-bold text-amber-300">n</span> = Jumlah periode bunga (tahun, semester, triwulan, bulan)
+          </div>
+        </div>
+
+        <div class="p-3.5 sm:p-4 rounded-lg bg-slate-950/90 border-2 border-emerald-500/50 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-pixel text-[10px] sm:text-xs text-emerald-300">KALKULATOR SIMULASI BUNGA MAJEMUK</div>
+            <span class="text-[11px] text-slate-400">Ubah nilai untuk melihat hasil</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="calcM0" class="block text-xs font-semibold text-slate-300 mb-1">Modal Awal M₀ (Rp)</label>
+              <input id="calcM0" type="number" min="10000" step="50000" value="1000000" class="w-full px-3 py-2 rounded-md bg-slate-800 border border-slate-600 text-white text-sm focus:outline-none focus:border-amber-400" />
+            </div>
+            <div>
+              <label for="calcRate" class="block text-xs font-semibold text-slate-300 mb-1">Bunga per Periode i (%)</label>
+              <input id="calcRate" type="number" min="0.1" max="100" step="0.5" value="10" class="w-full px-3 py-2 rounded-md bg-slate-800 border border-slate-600 text-white text-sm focus:outline-none focus:border-amber-400" />
+            </div>
+            <div>
+              <label for="calcN" class="block text-xs font-semibold text-slate-300 mb-1">Jumlah Periode n</label>
+              <input id="calcN" type="number" min="1" max="30" step="1" value="3" class="w-full px-3 py-2 rounded-md bg-slate-800 border border-slate-600 text-white text-sm focus:outline-none focus:border-amber-400" />
+            </div>
+          </div>
+
+          <div id="calcOutput" class="p-3 rounded-lg bg-slate-900 border border-slate-700 space-y-1.5 text-xs sm:text-sm"></div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-700 text-amber-300">
+                  <th class="py-1.5 px-2">Periode (n)</th>
+                  <th class="py-1.5 px-2">Bunga Periode Ini</th>
+                  <th class="py-1.5 px-2">Modal Akhir (Mₙ)</th>
+                </tr>
+              </thead>
+              <tbody id="calcTableBody" class="divide-y divide-slate-800 text-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-lg bg-amber-950/40 border border-amber-500/30 text-xs text-amber-200">
+          Materi selesai dipelajari! Tutup jendela lalu kunjungi langsung <strong>Pos 3: Latihan Soal</strong> di peta.
+        </div>
+      `;
+
+      const inpM0 = document.getElementById('calcM0');
+      const inpRate = document.getElementById('calcRate');
+      const inpN = document.getElementById('calcN');
+      const calcOutput = document.getElementById('calcOutput');
+      const calcTableBody = document.getElementById('calcTableBody');
+
+      let calcBonusGiven = false;
+
+      function updateCalculator() {
+        const m0 = Math.max(0, Number(inpM0.value) || 0);
+        const pct = Math.max(0, Number(inpRate.value) || 0);
+        const n = Math.min(30, Math.max(1, Math.floor(Number(inpN.value) || 1)));
+        const i = pct / 100;
+        const mn = m0 * Math.pow(1 + i, n);
+        const bungaTotal = mn - m0;
+
+        calcOutput.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-slate-300">Nilai Akhir <strong class="text-white">M<sub>${n}</sub></strong>:</span>
+            <span class="font-bold text-amber-300 text-sm sm:text-base">${formatRupiah(mn)}</span>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-slate-300">Total Bunga Majemuk (<strong class="text-emerald-300">M<sub>${n}</sub> − M₀</strong>):</span>
+            <span class="font-bold text-emerald-300 text-sm sm:text-base">${formatRupiah(bungaTotal)}</span>
+          </div>
+        `;
+
+        let currentModal = m0;
+        let rowsHtml = '';
+        for (let step = 1; step <= n; step++) {
+          const bungaPeriode = currentModal * i;
+          const modalAkhirPeriode = currentModal + bungaPeriode;
+          rowsHtml += `
+            <tr>
+              <td class="py-1.5 px-2 font-mono">n = ${step}</td>
+              <td class="py-1.5 px-2 text-emerald-300">+${formatRupiah(bungaPeriode)}</td>
+              <td class="py-1.5 px-2 font-semibold text-amber-200">${formatRupiah(modalAkhirPeriode)}</td>
+            </tr>
+          `;
+          currentModal = modalAkhirPeriode;
+        }
+        calcTableBody.innerHTML = rowsHtml;
+
+        if (!calcBonusGiven && (m0 !== 1000000 || pct !== 10 || n !== 3)) {
+          calcBonusGiven = true;
+          addScore(10, 'Mencoba Simulasi Kalkulator Bunga Majemuk');
+        }
+      }
+
+      inpM0?.addEventListener('input', updateCalculator);
+      inpRate?.addEventListener('input', updateCalculator);
+      inpN?.addEventListener('input', updateCalculator);
+      updateCalculator();
+    }
+
+    // --- POS 3: LATIHAN SOAL BERTINGKAT (OPSI A - E) ---
+    function renderLatihanContent() {
+      const totalSoal = LEARNING_DATA.soal.length;
+      const answeredCount = Object.keys(gameState.quizAnswers).length;
+      const correctCount = Object.values(gameState.quizAnswers).filter((a) => a.isCorrect).length;
+      const allAnswered = answeredCount === totalSoal;
+
+      if (allAnswered && gameState.quizWrongCount < 3 && !gameState.completed.latihan) {
+        gameState.completed.latihan = true;
+        updateHudBadges();
+        SoundFX.complete();
+        addScore(25, 'Menyelesaikan Semua Latihan Soal (Pos 3)!');
+      }
+
+      const soalHtml = LEARNING_DATA.soal.map((q, idx) => {
+        const userAns = gameState.quizAnswers[q.id];
+
+        const opsiHtml = q.pilihan.map((opt, oIdx) => {
+          let btnClass = 'bg-slate-800 hover:bg-slate-700 border-slate-600 text-slate-100';
+          if (userAns) {
+            if (oIdx === userAns.selectedIdx) {
+              btnClass = opt.benar
+                ? 'bg-emerald-600/35 border-emerald-400 text-emerald-100 font-semibold'
+                : 'bg-rose-600/35 border-rose-400 text-rose-100 font-semibold';
+            } else if (opt.benar) {
+              btnClass = 'bg-emerald-950/60 border-emerald-500/60 text-emerald-200';
+            } else {
+              btnClass = 'bg-slate-800/60 border-slate-700 text-slate-400 opacity-75';
+            }
+          }
+
+          return `
+            <button type="button" data-qid="${q.id}" data-oidx="${oIdx}" class="quiz-opt-btn w-full text-left px-3 py-2.5 rounded-lg border text-xs sm:text-sm transition cursor-pointer ${btnClass}">
+              <span class="font-mono font-bold mr-2">${String.fromCharCode(65 + oIdx)}.</span>${opt.teks}
+            </button>
+          `;
+        }).join('');
+
+        const feedbackHtml = userAns
+          ? `
+            <div class="mt-2.5 p-3 rounded-lg text-xs sm:text-sm leading-relaxed ${
+              userAns.isCorrect
+                ? 'bg-emerald-950/70 border border-emerald-500/50 text-emerald-100'
+                : 'bg-rose-950/70 border border-rose-500/50 text-rose-100'
+            }">
+              <div class="font-bold mb-1">${userAns.isCorrect ? '✓ Jawaban Tepat!' : '✕ Belum Tepat — Pelajari Pembahasan:'}</div>
+              <div>${q.pembahasan}</div>
+            </div>
+          `
+          : '';
+
+        return `
+          <div class="p-3.5 sm:p-4 rounded-lg bg-slate-800/90 border border-slate-700">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="font-pixel text-[10px] text-emerald-300">SOAL ${idx + 1} / ${totalSoal}</span>
+              <span class="text-xs px-2 py-0.5 rounded bg-slate-900 border border-slate-600 text-amber-300 font-semibold">${q.tingkat}</span>
+            </div>
+            <p class="font-medium text-white text-xs sm:text-sm leading-relaxed mb-3">${q.pertanyaan}</p>
+            <div class="space-y-2">${opsiHtml}</div>
+            ${feedbackHtml}
+          </div>
+        `;
+      }).join('');
+
+      const nextPosBanner = gameState.completed.latihan
+        ? `
+          <div class="p-3.5 rounded-lg bg-emerald-950/60 border-2 border-emerald-400 text-xs sm:text-sm text-emerald-100">
+            <strong>Semua soal di Pos 3 selesai (salah &lt; 3x)!</strong> Tutup jendela lalu kunjungi langsung <strong>Pos 4: Refleksi Pembelajaran</strong> di peta.
+          </div>
+        `
+        : `
+          <div class="p-3 rounded-lg bg-slate-950/80 border border-amber-500/40 text-xs text-amber-200">
+            Jawab seluruh <strong>${totalSoal} soal</strong> (pilihan <strong>A–E</strong>) dengan kesalahan kurang dari <strong>3 kali</strong> (saat ini salah: <strong>${gameState.quizWrongCount}/3</strong>) untuk membuka <strong>Pos 4: Refleksi Pembelajaran</strong>. Jika salah 3x, soal di Pos 3 akan diulang!
+          </div>
+        `;
+
+      modalBody.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-emerald-950/50 border border-emerald-500/40">
+          <div class="text-xs sm:text-sm">
+            Terjawab: <strong class="text-white">${answeredCount}/${totalSoal}</strong> •
+            Benar: <strong class="text-emerald-300">${correctCount}/${totalSoal}</strong> •
+            Salah: <strong class="text-rose-300">${gameState.quizWrongCount}/3</strong>
+          </div>
+          <button type="button" id="btnResetQuiz" class="pixel-btn px-3 py-1.5 rounded-md bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-white border border-slate-500 cursor-pointer">
+            Ulangi Latihan
+          </button>
+        </div>
+
+        ${nextPosBanner}
+
+        <div class="space-y-4">${soalHtml}</div>
+      `;
+
+      modalBody.querySelectorAll('.quiz-opt-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const qId = Number(btn.getAttribute('data-qid'));
+          const oIdx = Number(btn.getAttribute('data-oidx'));
+          const qObj = LEARNING_DATA.soal.find((item) => item.id === qId);
+          if (!qObj) return;
+
+          const prev = gameState.quizAnswers[qId];
+          const isCorrect = Boolean(qObj.pilihan[oIdx]?.benar);
+
+          if (!isCorrect && (!prev || prev.isCorrect)) {
+            gameState.quizWrongCount += 1;
+          }
+
+          if (gameState.quizWrongCount >= 3) {
+            SoundFX.wrong();
+            gameState.quizAnswers = {};
+            gameState.quizWrongCount = 0;
+            gameState.completed.latihan = false;
+            gameState.completed.refleksi = false;
+            updateHudBadges();
+            renderLatihanContent();
+            showToast('Salah menjawab 3 kali! Silakan ulangi jawab semua soal di Pos 3.', 'border-rose-400 text-rose-200');
+            return;
+          }
+
+          if (!prev && isCorrect) {
+            SoundFX.correct();
+            addScore(25, `Jawaban Soal #${qId} Benar!`);
+          } else if (!prev && !isCorrect) {
+            SoundFX.wrong();
+            showToast(`Salah (${gameState.quizWrongCount}/3). Coba cek kembali rumus Mₙ = M₀(1 + i)ⁿ.`, 'border-rose-400 text-rose-200');
+          } else if (prev && !prev.isCorrect && isCorrect) {
+            SoundFX.correct();
+            addScore(15, `Berhasil memperbaiki Soal #${qId}!`);
+          } else {
+            SoundFX.openModal();
+          }
+
+          gameState.quizAnswers[qId] = { selectedIdx: oIdx, isCorrect };
+          renderLatihanContent();
+        });
+      });
+
+      document.getElementById('btnResetQuiz')?.addEventListener('click', () => {
+        gameState.quizAnswers = {};
+        gameState.quizWrongCount = 0;
+        gameState.completed.latihan = false;
+        gameState.completed.refleksi = false;
+        updateHudBadges();
+        SoundFX.closeModal();
+        renderLatihanContent();
+        showToast('Latihan soal direset.');
+      });
+    }
+
+    // --- POS 4: REFLEKSI PEMBELAJARAN ---
+    function renderRefleksiContent() {
+      const blocks = LEARNING_DATA.refleksiPertanyaan.map((rp) => {
+        const currentVal = gameState.reflectionAnswers[rp.id];
+        const radioHtml = rp.opsi.map((opsiText) => {
+          const checked = currentVal === opsiText ? 'checked' : '';
+          return `
+            <label class="flex items-start gap-2.5 p-2.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 border ${
+              currentVal === opsiText ? 'border-purple-400 text-white' : 'border-slate-700 text-slate-300'
+            } text-xs sm:text-sm cursor-pointer transition">
+              <input type="radio" name="${rp.id}" value="${opsiText.replace(/"/g, '&quot;')}" ${checked} class="mt-1 accent-purple-400" />
+              <span>${opsiText}</span>
+            </label>
+          `;
+        }).join('');
+
+        return `
+          <div class="p-3.5 rounded-lg bg-slate-800/90 border border-purple-500/40 space-y-2">
+            <div class="font-semibold text-purple-200 text-xs sm:text-sm">${rp.label}</div>
+            <div class="space-y-1.5">${radioHtml}</div>
+          </div>
+        `;
+      }).join('');
+
+      const summaryCard = gameState.reflectionSaved
+        ? `
+          <div class="p-4 rounded-lg bg-purple-950/60 border-2 border-purple-400 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-pixel text-[10px] text-purple-200">RINGKASAN REFLEKSI BELAJARMU</span>
+              <span class="text-xs font-bold text-emerald-300">Tersimpan ✓</span>
+            </div>
+            <ul class="text-xs sm:text-sm text-slate-100 space-y-1.5 list-disc pl-4">
+              <li><strong>Hal Menarik:</strong> ${gameState.reflectionAnswers.r1}</li>
+              <li><strong>Tantangan:</strong> ${gameState.reflectionAnswers.r2}</li>
+              <li><strong>Penerapan Nyata:</strong> ${gameState.reflectionAnswers.r3}</li>
+              ${
+                gameState.reflectionAnswers.catatan.trim()
+                  ? `<li><strong>Catatan Pribadi:</strong> "${gameState.reflectionAnswers.catatan.trim()}"</li>`
+                  : ''
+              }
+            </ul>
+            <div class="pt-2 text-xs text-amber-300 font-medium">
+              Total Poin Petualangan Kamu Saat Ini: <span class="font-pixel">${gameState.score}</span> ★
+            </div>
+          </div>
+        `
+        : '';
+
+      modalBody.innerHTML = `
+        <p class="text-xs sm:text-sm text-slate-300">
+          Luangkan waktu sejenak untuk merefleksikan pemahamanmu tentang <strong>Bunga Majemuk</strong>. Pilih jawaban yang paling sesuai dengan pengalaman belajarmu!
+        </p>
+
+        <div class="space-y-3">${blocks}</div>
+
+        <div class="p-3.5 rounded-lg bg-slate-800/90 border border-slate-700 space-y-1.5">
+          <label for="reflectionNote" class="block text-xs sm:text-sm font-semibold text-purple-200">
+            4. Catatan singkat untuk dirimu sendiri (opsional):
+          </label>
+          <textarea id="reflectionNote" rows="2" placeholder="Contoh: Aku harus teliti membaca apakah bunganya per bulan, semester, atau tahun..." class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-600 text-white text-xs sm:text-sm focus:outline-none focus:border-purple-400">${gameState.reflectionAnswers.catatan}</textarea>
+        </div>
+
+        <button type="button" id="btnSaveReflection" class="pixel-btn w-full py-3 px-4 rounded-lg bg-purple-500 hover:bg-purple-400 text-white font-bold text-xs sm:text-sm border border-purple-300 cursor-pointer">
+          Simpan & Buat Ringkasan Refleksi
+        </button>
+
+        ${summaryCard}
+      `;
+
+      LEARNING_DATA.refleksiPertanyaan.forEach((rp) => {
+        modalBody.querySelectorAll(`input[name="${rp.id}"]`).forEach((radio) => {
+          radio.addEventListener('change', (e) => {
+            gameState.reflectionAnswers[rp.id] = e.target.value;
+            renderRefleksiContent();
+          });
+        });
+      });
+
+      const noteEl = document.getElementById('reflectionNote');
+      noteEl?.addEventListener('input', (e) => {
+        gameState.reflectionAnswers.catatan = e.target.value;
+      });
+
+      document.getElementById('btnSaveReflection')?.addEventListener('click', () => {
+        if (noteEl) gameState.reflectionAnswers.catatan = noteEl.value;
+        const firstTime = !gameState.reflectionSaved;
+        gameState.reflectionSaved = true;
+        gameState.completed.refleksi = true;
+        updateHudBadges();
+        SoundFX.complete();
+        if (firstTime) {
+          addScore(30, 'Menyelesaikan Seluruh Pos (1–4) & Refleksi!');
+        } else {
+          showToast('Ringkasan refleksi berhasil diperbarui!', 'border-purple-400 text-purple-200');
+        }
+        renderRefleksiContent();
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. KONTROL KEYBOARD, KLIK POS & VIRTUAL JOYSTICK ON-SCREEN
+    // -------------------------------------------------------------------------
+    function triggerInteract() {
+      if (!gameState.started || gameState.modalOpen) return;
+      if (gameState.nearestStation) {
+        openStationModal(gameState.nearestStation.id);
+      } else {
+        showToast('Dekati atau klik Pos yang terbuka lalu tekan AKSI / E!');
+      }
+    }
+
+    canvas.addEventListener('click', (e) => {
+      if (!gameState.started || gameState.modalOpen) return;
+      const rect = canvas.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const clickY = e.clientY - rect.top;
+
+      const scale = getWorldScale(canvas.clientWidth || rect.width, canvas.clientHeight || rect.height);
+      const worldClickX = clickX / scale + gameState.camera.x;
+      const worldClickY = clickY / scale + gameState.camera.y;
+
+      for (const st of STATIONS) {
+        const dist = Math.hypot(worldClickX - st.x, worldClickY - st.y);
+        if (dist <= 34) {
+          openStationModal(st.id);
+          return;
+        }
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'escape' && gameState.modalOpen) {
+        e.preventDefault();
+        closeStationModal();
+        return;
+      }
+
+      if (!gameState.started || gameState.modalOpen) return;
+
+      if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
+        e.preventDefault();
+      }
+
+      gameState.keys[k] = true;
+
+      if (k === 'e' || k === ' ' || k === 'enter') {
+        triggerInteract();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      delete gameState.keys[k];
+    });
+
+    let activeJoystickPointerId = null;
+
+    function syncKnobCenterMargin() {
+      const knobRect = joystickKnob.getBoundingClientRect();
+      const halfW = knobRect.width / 2 || 24;
+      const halfH = knobRect.height / 2 || 24;
+      joystickKnob.style.marginLeft = `-${halfW}px`;
+      joystickKnob.style.marginTop = `-${halfH}px`;
+    }
+
+    function setJoystickKnobOffset(dx, dy) {
+      syncKnobCenterMargin();
+      joystickKnob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0px)`;
+    }
+
+    function updateJoystickFromClientPos(clientX, clientY) {
+      const rect = joystickZone.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+
+      let dx = clientX - centerX;
+      let dy = clientY - centerY;
+      const dist = Math.hypot(dx, dy);
+
+      const dynamicMaxRadius = Math.max(22, rect.width * 0.28);
+
+      if (dist > dynamicMaxRadius && dist > 0) {
+        dx = (dx / dist) * dynamicMaxRadius;
+        dy = (dy / dist) * dynamicMaxRadius;
+      }
+
+      setJoystickKnobOffset(dx, dy);
+      gameState.joystickVec.x = dx / dynamicMaxRadius;
+      gameState.joystickVec.y = dy / dynamicMaxRadius;
+    }
+
+    function resetJoystick() {
+      activeJoystickPointerId = null;
+      setJoystickKnobOffset(0, 0);
+      gameState.joystickVec.x = 0;
+      gameState.joystickVec.y = 0;
+    }
+
+    syncKnobCenterMargin();
+
+    joystickZone.addEventListener('pointerdown', (e) => {
+      if (gameState.modalOpen) return;
+      e.preventDefault();
+      SoundFX.ensureContext();
+      activeJoystickPointerId = e.pointerId;
+      try {
+        joystickZone.setPointerCapture(e.pointerId);
+      } catch (_) {}
+      updateJoystickFromClientPos(e.clientX, e.clientY);
+    });
+
+    joystickZone.addEventListener('pointermove', (e) => {
+      if (activeJoystickPointerId === null || e.pointerId !== activeJoystickPointerId) return;
+      if (gameState.modalOpen) {
+        resetJoystick();
+        return;
+      }
+      e.preventDefault();
+      updateJoystickFromClientPos(e.clientX, e.clientY);
+    });
+
+    function releaseJoystickPointer(e) {
+      if (activeJoystickPointerId !== null && e.pointerId === activeJoystickPointerId) {
+        resetJoystick();
+      }
+    }
+
+    joystickZone.addEventListener('pointerup', releaseJoystickPointer);
+    joystickZone.addEventListener('pointercancel', releaseJoystickPointer);
+    joystickZone.addEventListener('lostpointercapture', resetJoystick);
+
+    btnTouchInteract.addEventListener('click', triggerInteract);
+
+    btnStartGame.addEventListener('click', () => {
+      welcomeModal.classList.add('hidden');
+      gameState.started = true;
+      resizeCanvas();
+      SoundFX.openModal();
+      showToast('Gunakan WASD/Arrow atau Joystick untuk menuju 4 Pos!');
+    });
+
+    btnCloseModal.addEventListener('click', closeStationModal);
+    stationModal.addEventListener('click', (e) => {
+      if (e.target === stationModal) closeStationModal();
+    });
+
+    btnMapGuide.addEventListener('click', () => {
+      if (!gameState.started) return;
+      openStationModal('guide');
+    });
+
+    btnSoundToggle.addEventListener('click', () => {
+      const on = SoundFX.toggle();
+      btnSoundToggle.textContent = on ? 'SFX: ON' : 'SFX: OFF';
+      btnSoundToggle.className = on
+        ? 'pixel-btn px-2.5 py-1.5 text-xs font-semibold rounded-md bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400 cursor-pointer'
+        : 'pixel-btn px-2.5 py-1.5 text-xs font-semibold rounded-md bg-slate-700 hover:bg-slate-600 text-slate-300 border border-slate-500 cursor-pointer';
+    });
+
+    // -------------------------------------------------------------------------
+    // 7. LOGIKA FISIKA, KOLISI & LOOP PIXEL ART CANVAS
+    // -------------------------------------------------------------------------
+    function getLogicalViewport() {
+      const rect = canvas.parentElement
+        ? canvas.parentElement.getBoundingClientRect()
+        : canvas.getBoundingClientRect();
+      const w = Math.max(1, Math.floor(rect.width || canvas.clientWidth || window.innerWidth));
+      const h = Math.max(1, Math.floor(rect.height || canvas.clientHeight || (window.innerHeight - 56)));
+      return { w, h };
+    }
+
+    function resizeCanvas() {
+      const { w, h } = getLogicalViewport();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(w * dpr));
+      canvas.height = Math.max(1, Math.floor(h * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function isTileSolid(col, row) {
+      if (row < 0 || row >= MAP_ROWS || col < 0 || col >= MAP_COLS) return true;
+      const tile = rawMap[row][col];
+      return tile === 2 || tile === 3;
+    }
+
+    function canMoveTo(nx, ny) {
+      const p = gameState.player;
+      const halfW = p.w / 2 - 2;
+      const halfH = p.h / 2 - 2;
+
+      const corners = [
+        [nx - halfW, ny - halfH],
+        [nx + halfW, ny - halfH],
+        [nx - halfW, ny + halfH],
+        [nx + halfW, ny + halfH]
+      ];
+
+      for (const [cx, cy] of corners) {
+        const col = Math.floor(cx / TILE_SIZE);
+        const row = Math.floor(cy / TILE_SIZE);
+        if (isTileSolid(col, row)) return false;
+      }
+      return true;
+    }
+
+    function getWorldScale(viewW, viewH) {
+      const baseScale = Math.min(viewW / (15 * TILE_SIZE), viewH / (11 * TILE_SIZE));
+      return Math.max(1.25, Math.min(2.35, baseScale));
+    }
+
+    function updateMovement(dt) {
+      if (!gameState.started || gameState.modalOpen) return;
+
+      let vx = gameState.joystickVec.x;
+      let vy = gameState.joystickVec.y;
+
+      if (gameState.keys['w'] || gameState.keys['arrowup']) vy -= 1;
+      if (gameState.keys['s'] || gameState.keys['arrowdown']) vy += 1;
+      if (gameState.keys['a'] || gameState.keys['arrowleft']) vx -= 1;
+      if (gameState.keys['d'] || gameState.keys['arrowright']) vx += 1;
+
+      const mag = Math.hypot(vx, vy);
+      if (mag > 0.08) {
+        const normX = mag > 1 ? vx / mag : vx;
+        const normY = mag > 1 ? vy / mag : vy;
+
+        if (Math.abs(normX) > Math.abs(normY)) {
+          gameState.player.dir = normX < 0 ? 'left' : 'right';
+        } else {
+          gameState.player.dir = normY < 0 ? 'up' : 'down';
+        }
+
+        const stepX = normX * gameState.player.speed * dt;
+        const stepY = normY * gameState.player.speed * dt;
+
+        if (canMoveTo(gameState.player.x + stepX, gameState.player.y)) {
+          gameState.player.x += stepX;
+        }
+        if (canMoveTo(gameState.player.x, gameState.player.y + stepY)) {
+          gameState.player.y += stepY;
+        }
+
+        gameState.player.walkAnim += dt * 10;
+        gameState.player.stepSoundTimer -= dt;
+        if (gameState.player.stepSoundTimer <= 0) {
+          SoundFX.step();
+          gameState.player.stepSoundTimer = 0.24;
+        }
+      } else {
+        gameState.player.walkAnim = 0;
+      }
+
+      let closest = null;
+      let minDist = Infinity;
+
+      for (const st of STATIONS) {
+        const d = Math.hypot(gameState.player.x - st.x, gameState.player.y - st.y);
+        if (d < st.radius && d < minDist) {
+          minDist = d;
+          closest = st;
+        }
+      }
+
+      gameState.nearestStation = closest;
+
+      if (closest) {
+        hudZoneLabel.textContent = `Dekat: ${closest.name}`;
+        interactPromptText.textContent = `Buka ${closest.name}`;
+        interactPrompt.classList.remove('hidden');
+
+        const { w: viewW, h: viewH } = getLogicalViewport();
+        const scale = getWorldScale(viewW, viewH);
+        const screenX = (closest.x - gameState.camera.x) * scale;
+        const screenY = (closest.y - gameState.camera.y - 34) * scale;
+        const clampedX = Math.max(90, Math.min(viewW - 90, screenX));
+        const clampedY = Math.max(68, Math.min(viewH - 130, screenY));
+        interactPrompt.style.left = `${clampedX}px`;
+        interactPrompt.style.top = `${clampedY}px`;
+      } else {
+        hudZoneLabel.textContent = 'Alun-Alun Bunga Majemuk';
+        interactPrompt.classList.add('hidden');
+      }
+    }
+
+    function drawPixelCharacter(x, y, dir, walkPhase, primaryColor, accentColor) {
+      const bob = walkPhase > 0 ? Math.sin(walkPhase) * 2 : 0;
+      const px = Math.round(x);
+      const py = Math.round(y + bob);
+
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(px, Math.round(y + 11), 9, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const legSwing = walkPhase > 0 ? Math.sin(walkPhase) * 3 : 0;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(px - 6, py + 5 + legSwing * 0.4, 4, 6);
+      ctx.fillRect(px + 2, py + 5 - legSwing * 0.4, 4, 6);
+
+      ctx.fillStyle = primaryColor;
+      ctx.fillRect(px - 7, py - 3, 14, 10);
+
+      ctx.fillStyle = accentColor;
+      ctx.fillRect(px - 7, py + 2, 14, 2);
+
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(px - 6, py - 13, 12, 10);
+
+      ctx.fillStyle = accentColor;
+      ctx.fillRect(px - 7, py - 15, 14, 3);
+
+      ctx.fillStyle = '#0f172a';
+      if (dir === 'left') {
+        ctx.fillRect(px - 4, py - 9, 2, 2);
+      } else if (dir === 'right') {
+        ctx.fillRect(px + 2, py - 9, 2, 2);
+      } else if (dir === 'down') {
+        ctx.fillRect(px - 3, py - 9, 2, 2);
+        ctx.fillRect(px + 2, py - 9, 2, 2);
+      }
+    }
+
+    function getActiveTargetStation() {
+      for (const id of STATION_ORDER) {
+        if (!gameState.completed[id] && isStationUnlocked(id)) {
+          return STATIONS.find((s) => s.id === id) || null;
+        }
+      }
+      return null;
+    }
+
+    function drawArrowToActiveStation() {
+      const target = getActiveTargetStation();
+      if (!target) return;
+
+      const px = gameState.player.x;
+      const py = gameState.player.y;
+      const dx = target.x - px;
+      const dy = target.y - py;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist < 42) return;
+
+      const angle = Math.atan2(dy, dx);
+      const orbitDist = 26 + Math.sin(gameState.time * 6) * 2.5;
+      const ax = px + Math.cos(angle) * orbitDist;
+      const ay = py + Math.sin(angle) * orbitDist;
+
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(angle);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(8, 0);
+      ctx.lineTo(-4, -6);
+      ctx.lineTo(-2, 0);
+      ctx.lineTo(-4, 6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = target.color;
+      ctx.beginPath();
+      ctx.moveTo(6.5, 0);
+      ctx.lineTo(-3, -4.5);
+      ctx.lineTo(-1.2, 0);
+      ctx.lineTo(-3, 4.5);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawWorld(dt) {
+      gameState.time += dt;
+      const { w: viewW, h: viewH } = getLogicalViewport();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (canvas.width !== Math.floor(viewW * dpr) || canvas.height !== Math.floor(viewH * dpr)) {
+        resizeCanvas();
+      }
+
+      const scale = getWorldScale(viewW, viewH);
+
+      const worldW = MAP_COLS * TILE_SIZE;
+      const worldH = MAP_ROWS * TILE_SIZE;
+      const visibleWorldW = viewW / scale;
+      const visibleWorldH = viewH / scale;
+
+      const targetCamX = gameState.player.x - visibleWorldW / 2;
+      const targetCamY = gameState.player.y - visibleWorldH / 2;
+
+      if (worldW <= visibleWorldW) {
+        gameState.camera.x = -(visibleWorldW - worldW) / 2;
+      } else {
+        gameState.camera.x = Math.max(0, Math.min(worldW - visibleWorldW, targetCamX));
+      }
+
+      if (worldH <= visibleWorldH) {
+        gameState.camera.y = -(visibleWorldH - worldH) / 2;
+      } else {
+        gameState.camera.y = Math.max(0, Math.min(worldH - visibleWorldH, targetCamY));
+      }
+
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      ctx.save();
+      ctx.scale(scale, scale);
+      ctx.translate(-Math.round(gameState.camera.x), -Math.round(gameState.camera.y));
+
+      for (let r = 0; r < MAP_ROWS; r++) {
+        for (let c = 0; c < MAP_COLS; c++) {
+          const tile = rawMap[r][c];
+          const tx = c * TILE_SIZE;
+          const ty = r * TILE_SIZE;
+
+          ctx.fillStyle = (r + c) % 2 === 0 ? '#14532d' : '#166534';
+          ctx.fillRect(tx, ty, TILE_SIZE, TILE_SIZE);
+
+          if (tile === 1) {
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(tx + 1, ty + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+            ctx.fillStyle = '#64748b';
+            ctx.fillRect(tx + 4, ty + 4, 8, 6);
+            ctx.fillRect(tx + 17, ty + 16, 9, 7);
+          } else if (tile === 2) {
+            ctx.fillStyle = '#0f291e';
+            ctx.fillRect(tx, ty, TILE_SIZE, TILE_SIZE);
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(tx + 12, ty + 18, 8, 12);
+            ctx.fillStyle = '#15803d';
+            ctx.fillRect(tx + 4, ty + 3, 24, 17);
+            ctx.fillStyle = '#22c55e';
+            ctx.fillRect(tx + 7, ty + 5, 10, 7);
+          } else if (tile === 3) {
+            const wave = Math.sin(gameState.time * 3 + c + r) * 2;
+            ctx.fillStyle = '#0369a1';
+            ctx.fillRect(tx, ty, TILE_SIZE, TILE_SIZE);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(tx + 6 + wave, ty + 10, 12, 3);
+            ctx.fillRect(tx + 12 - wave, ty + 20, 10, 2);
+          } else if (tile === 4) {
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(tx, ty, TILE_SIZE, TILE_SIZE);
+            ctx.strokeStyle = '#334155';
+            ctx.strokeRect(tx + 2, ty + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+          }
+        }
+      }
+
+      for (const st of STATIONS) {
+        const pulse = 1 + Math.sin(gameState.time * 4) * 0.08;
+        const completed = gameState.completed[st.id];
+        const unlocked = isStationUnlocked(st.id);
+
+        ctx.save();
+        ctx.strokeStyle = !unlocked ? '#64748b' : completed ? '#34d399' : st.color;
+        ctx.lineWidth = unlocked ? 2 : 1.5;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.radius * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(st.x - 18, st.y - 24, 36, 9);
+        ctx.strokeStyle = unlocked ? st.color : '#64748b';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(st.x - 18, st.y - 24, 36, 9);
+
+        ctx.fillStyle = unlocked ? '#ffffff' : '#94a3b8';
+        ctx.font = 'bold 7px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(st.badge, st.x, st.y - 17);
+
+        drawPixelCharacter(
+          st.x,
+          st.y + 4,
+          'down',
+          0,
+          unlocked ? st.color : '#475569',
+          unlocked ? '#f8fafc' : '#94a3b8'
+        );
+
+        if (completed) {
+          ctx.fillStyle = '#10b981';
+          ctx.fillRect(st.x + 10, st.y - 28, 8, 8);
+          ctx.fillStyle = '#022c22';
+          ctx.font = 'bold 7px sans-serif';
+          ctx.fillText('✓', st.x + 14, st.y - 21);
+        } else if (!unlocked) {
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(st.x + 10, st.y - 28, 9, 8);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 6px sans-serif';
+          ctx.fillText('🔒', st.x + 14.5, st.y - 21.5);
+        }
+      }
+
+      drawPixelCharacter(
+        gameState.player.x,
+        gameState.player.y,
+        gameState.player.dir,
+        gameState.player.walkAnim,
+        '#3b82f6',
+        '#fbbf24'
+      );
+
+      drawArrowToActiveStation();
+
+      ctx.restore();
+    }
+
+    let lastTime = performance.now();
+    function gameLoop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      updateMovement(dt);
+      drawWorld(dt);
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    updateHudBadges();
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>
